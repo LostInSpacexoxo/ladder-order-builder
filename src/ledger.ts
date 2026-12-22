@@ -2,7 +2,7 @@ import { constants } from 'node:fs'
 import { open, rename, unlink } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { check, decimal, id, LadderError, validateTarget, type Target } from './model.js'
+import { check, id, LadderError, validateTarget, type Target } from './model.js'
 
 export interface Entry extends Target {
   account: string
@@ -27,8 +27,7 @@ function validateEntry(e: Entry) {
   check(e.side === 'buy' || e.side === 'sell','Invalid ledger side')
   check(e.tif === 'GTC' || e.tif === 'POST_ONLY','Invalid ledger time in force')
   check(typeof e.createdAt === 'string' && Number.isFinite(Date.parse(e.createdAt)),'Invalid ledger timestamp')
-  decimal(e.price,'ledger price')
-  decimal(e.qty,'ledger quantity')
+  for (const n of [e.price,e.qty]) check(typeof n === 'string' && n.length <= 160 && /^\d+(?:\.\d+)?$/.test(n) && /[1-9]/.test(n),'Invalid ledger price or quantity')
   if (e.exchange === 'hyperliquid') check(Number.isSafeInteger(e.assetId) && e.assetId! >= 0,'Invalid ledger asset ID')
   check(['submitting','unknown','accepted','filled','skipped','cancelling','cancel-requested'].includes(e.status),'Invalid ledger status')
   if (['accepted','filled','cancelling','cancel-requested'].includes(e.status)) check(typeof e.orderId === 'string','Missing tracked order ID')

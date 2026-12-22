@@ -31,12 +31,14 @@ export function kraken(t: Target, keys: Credentials): Venue {
       }
     }
   }
-  const client = new DerivativesClient(keys), symbol = 'PF_'+pair
+  const client = new DerivativesClient(keys)
+  const names = new Set(['PF_'+pair,'PF_'+t.symbol.replace('/','')])
   return {
     async snapshot() {
-      const [{instruments},{orderBook:b}] = await Promise.all([client.getInstruments(),client.getOrderbook({symbol})])
-      const m = instruments.find(m => m.symbol.toUpperCase() === symbol)
+      const {instruments} = await client.getInstruments()
+      const m = instruments.find(m => names.has(m.symbol.toUpperCase()) && m.tradeable)
       check(m?.tradeable && m.type === 'flexible_futures','Unavailable Kraken linear perpetual')
+      const {orderBook:b} = await client.getOrderbook({symbol:m.symbol})
       const contract = decimal(m.contractSize,'contract size')
       const lot = contract.mul(unit(m.contractValueTradePrecision)).toFixed()
       return {native:m.symbol,bid:String(b.bids[0][0]),ask:String(b.asks[0][0]),tick:String(m.tickSize),lot,minSize:lot,minNotional:'0',contractSize:contract.toFixed()}

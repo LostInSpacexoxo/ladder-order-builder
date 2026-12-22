@@ -43,11 +43,11 @@ export class LadderError extends Error {}
 export function check(value: unknown, message: string): asserts value {
   if (!value) throw new LadderError(message)
 }
-export function decimal(value: unknown, name: string, allowZero = false) {
+export function decimal(value: unknown, name: string, range: 'positive' | 'nonnegative' | 'signed' = 'positive') {
   check((typeof value === 'string' || typeof value === 'number') && String(value).length <= 100 &&
-    /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(String(value)), 'Invalid ' + name)
+    /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(String(value)), 'Invalid ' + name)
   const n = new D(value)
-  check(n.isFinite() && Math.abs(n.e) <= 36 && n.sd() <= 36 && (allowZero ? n.gte(0) : n.gt(0)), 'Invalid ' + name)
+  check(n.isFinite() && Math.abs(n.e) <= 36 && n.sd() <= 36 && (range === 'signed' || (range === 'nonnegative' ? n.gte(0) : n.gt(0))), 'Invalid ' + name)
   return n
 }
 export function unit(places: unknown) {

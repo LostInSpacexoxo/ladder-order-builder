@@ -48,3 +48,10 @@ for (const [signal,code] of [['SIGINT',130],['SIGTERM',143]]) {
     assert.equal(JSON.parse(await readFile(ledger)).orders[0].status,'accepted')
   })
 }
+test('public smoke runner prints twelve JSON previews keylessly',() => {
+  const run = spawnSync(process.execPath,['--import','./test/smoke-mocks.mjs','scripts/smoke.mjs'],{encoding:'utf8',env:{}})
+  assert.equal(run.status,0,run.stderr)
+  const rows = run.stdout.trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(new Set(rows.map(r => r.plan.exchange+'/'+r.plan.market)).size,12)
+  assert.ok(rows.every(r => r.mode === 'dry-run' && r.tracked.length === 0))
+})

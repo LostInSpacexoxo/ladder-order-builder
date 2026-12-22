@@ -107,3 +107,14 @@ test('Hyperliquid disclosure precedes initialization of the private client',asyn
   await connect(target,true).catch(() => {})
   assert.match(write.mock.calls[0].arguments[0],/referral code.*0\.1% builder fee/)
 })
+test('one unconfirmed cancel leaves the remaining tracked orders cancellable', async t => {
+  const {o,mocks} = await setup(t,{cancelSpotOrder:async ({order_id}) => {
+    if (order_id === '1') throw new Error('Already filled or unavailable')
+    return {id:order_id,status:'cancelled'}
+  }})
+  await runLadder(o)
+  await assert.rejects(cancelLedger({ledger:o.ledger,live:true}),/Cancellation unconfirmed/)
+  assert.equal(mocks.cancelSpotOrder.mock.callCount(),3)
+  const {tracked} = await cancelLedger({ledger:o.ledger})
+  assert.deepEqual(tracked.map(e => e.status),['cancelling','cancel-requested','cancel-requested'])
+})

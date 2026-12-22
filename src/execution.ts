@@ -47,6 +47,7 @@ export async function runLadder(input: ExecutionOptions) {
   check(plan.rungs.every(r => new D(r.notionalUsd).lte(rungCap)),'Max rung notional exceeded')
   check(new D(plan.totalNotionalUsd).lte(totalCap),'Max total notional exceeded')
   check(o.rungs <= openCap,'Max open orders exceeded')
+  for (const r of plan.rungs) r.clientId = clientId(o)
   await withLedger(o.ledger ?? './ladder-ledger.json',true,async (orders,save) => {
     check(!orders.some(e => e.exchange === o.exchange && e.account === owner && ['submitting','unknown'].includes(e.status)),
       'Ledger contains an unresolved attempt. Reconcile it before submission.')
@@ -59,7 +60,6 @@ export async function runLadder(input: ExecutionOptions) {
         const open = await request('Open-order preflight failed',() => venue.openCount())
         check(Number.isSafeInteger(open) && open >= 0 && open <= openCap - (o.rungs-i),'Max open orders exceeded')
         if (o.signal?.aborted) break
-        r.clientId = clientId(o)
         const entry: Entry = {exchange:o.exchange,market:o.market,symbol:o.symbol,account:owner,native:rules.native,assetId:rules.assetId,
           side:o.side,tif:plan.tif,price:r.price,qty:r.qty,clientId:r.clientId,createdAt:new Date().toISOString(),status:'submitting'}
         orders.push(entry)
@@ -93,6 +93,7 @@ export async function cancelLedger({ledger = './ladder-ledger.json',live = false
   if (!live) return {mode:'dry-run' as const,tracked:await readLedger(ledger),interrupted:!!signal?.aborted}
   const tracked = await withLedger(ledger,false,async (orders,save) => {
     const clients = new Map<string,Venue>()
+    let unconfirmed = 0
     for (const e of orders) {
       if (signal?.aborted) break
       if (!e.orderId || !['accepted','cancelling'].includes(e.status)) continue
@@ -108,13 +109,19 @@ export async function cancelLedger({ledger = './ladder-ledger.json',live = false
         e.status = 'cancelling'
         await save()
         if (signal?.aborted) break
-        await request('Cancellation unconfirmed. Reconcile the tracked order ID.',() => client.cancel(e.native,e.orderId!,e.assetId))
+        try {
+          await client.cancel(e.native,e.orderId,e.assetId)
+        } catch {
+          unconfirmed++
+          continue
+        }
         e.status = 'cancel-requested'
         await save()
       } catch (err) {
         throw new ExecutionError(err instanceof LadderError ? err.message : 'Cancellation failed',orders)
       }
     }
+    if (unconfirmed) throw new ExecutionError('Cancellation unconfirmed for ' + unconfirmed + ' tracked order(s). Reconcile their exchange IDs.',orders)
     return orders
   })
   return {mode:'live' as const,tracked,interrupted:!!signal?.aborted}

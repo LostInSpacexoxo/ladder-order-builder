@@ -34,3 +34,13 @@ test('reject invalid inputs, crossed post-only and below-minimum orders', () => 
   assert.throws(() => plan({}, { minSize: '3' }), /minimum/)
   assert.throws(() => plan({}, { minNotional: '3' }), /minimum/)
 })
+test('fractional offsets can point toward the spread', () => {
+  const p = plan({low:undefined,high:undefined,startOffsetBps:'-250',endOffsetBps:'0'})
+  assert.deepEqual(p.rungs.map(r => r.price), ['5','5','5.1'])
+})
+test('Hyperliquid significant digits and integer exception apply per price', () => {
+  const s = {significantPriceDigits:5,tick:'0.00001'}
+  assert.equal(plan({low:'123.456',high:'124'},s).rungs[0].price,'123.45')
+  assert.equal(plan({side:'sell',low:'123.456',high:'124'},s).rungs[0].price,'123.46')
+  assert.equal(plan({low:'123456.78',high:'123459'},s).rungs[0].price,'123456')
+})

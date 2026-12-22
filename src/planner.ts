@@ -27,8 +27,8 @@ export function validateOptions(o: LadderOptions) {
     check(o.startOffsetBps === undefined && o.endOffsetBps === undefined, 'Choose explicit prices or offsets')
     check(decimal(o.low, 'low').lt(decimal(o.high, 'high')), 'Expected low below high')
   } else {
-    const start = decimal(o.startOffsetBps, 'start offset', true)
-    const end = decimal(o.endOffsetBps, 'end offset', true)
+    const start = decimal(o.startOffsetBps, 'start offset', 'signed')
+    const end = decimal(o.endOffsetBps, 'end offset', 'signed')
     check(!start.eq(end), 'Offsets must differ')
   }
 }
@@ -42,7 +42,7 @@ export function planLadder(o: LadderOptions, s: Snapshot) {
   const low = D.min(...ends), high = D.max(...ends)
   check(low.gt(0), 'Offset produces non-positive price')
   const lot = decimal(s.lot, 'lot'), baseTick = decimal(s.tick, 'tick')
-  const minimum = decimal(s.minSize, 'minimum size', true), minValue = decimal(s.minNotional, 'minimum notional', true)
+  const minimum = decimal(s.minSize, 'minimum size', 'nonnegative'), minValue = decimal(s.minNotional, 'minimum notional', 'nonnegative')
   const qty = new D(o.qty), ratio = new D(o.weightRatio ?? '1.5')
   const weights = Array.from({length: o.rungs}, (_, i) => {
     switch (o.distribution) {

@@ -3,7 +3,7 @@ import { check, decimal, id, unit, type Target, type Venue } from '../model.js'
 import { contracts, count, listCount, type Credentials } from './common.js'
 
 export function gate(t: Target, keys: Credentials): Venue {
-  const client = new RestClient(keys)
+  const client = new RestClient(keys, {headers:{'X-Gate-Size-Decimal':'1'}})
   const native = t.symbol.replace('/', '_')
   if (t.market === 'spot') return {
     async snapshot() {

@@ -1,5 +1,5 @@
 import { SpotClient,FuturesClient } from 'kucoin-api'
-import { check, decimal, id, type Target, type Venue } from '../model.js'
+import { D, check, decimal, id, type Target, type Venue } from '../model.js'
 import { contracts, count, type Credentials } from './common.js'
 
 export function kucoin(t: Target, keys: Credentials): Venue {
@@ -11,7 +11,7 @@ export function kucoin(t: Target, keys: Credentials): Venue {
         const [{data:m},{data:b}] = await Promise.all([client.getSymbol({symbol}),client.getTicker({symbol})])
         check(m.symbol === symbol && m.enableTrading,'Unavailable KuCoin pair')
         return {native:symbol,bid:b.bestBid,ask:b.bestAsk,tick:m.priceIncrement,lot:m.baseIncrement,
-          minSize:m.baseMinSize,minNotional:m.minFunds}
+          minSize:m.baseMinSize,minNotional:D.max(decimal(m.minFunds,'minimum funds','nonnegative'),decimal(m.quoteMinSize,'minimum quote size','nonnegative')).toFixed()}
       },
       async openCount() {
         const {data} = await client.getHFActiveSymbols()
@@ -33,7 +33,7 @@ export function kucoin(t: Target, keys: Credentials): Venue {
   return {
     async snapshot() {
       const [{data:m},{data:b}] = await Promise.all([client.getSymbol({symbol}),client.getTicker({symbol})])
-      check(m.symbol === symbol && !m.isInverse && m.expireDate === null && m.settleCurrency === quote && m.status === 'Open','Unavailable KuCoin linear perpetual')
+      check(m.symbol === symbol && m.isInverse === false && m.expireDate === null && m.settleCurrency === quote && m.status === 'Open','Unavailable KuCoin linear perpetual')
       const lot = decimal(m.multiplier,'contract multiplier').mul(decimal(m.lotSize,'contract lot')).toFixed()
       return {native:symbol,bid:b.bestBidPrice,ask:b.bestAskPrice,tick:String(m.tickSize),lot,contractSize:String(m.multiplier),minSize:lot,minNotional:'0'}
     },
