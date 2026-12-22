@@ -1,5 +1,5 @@
 import { SpotClient, DerivativesClient } from '@siebly/kraken-api'
-import { check, decimal, id, numeric, unit, type Target, type Venue } from '../model.js'
+import { check, D, decimal, id, numeric, unit, type Target, type Venue } from '../model.js'
 import { contracts, listCount, type Credentials } from './common.js'
 
 export function kraken(t: Target, keys: Credentials): Venue {
@@ -58,12 +58,23 @@ export function kraken(t: Target, keys: Credentials): Venue {
       const m = instruments.find((m) => names.has(m.symbol.toUpperCase()) && m.tradeable)
       check(m?.tradeable && m.type === 'flexible_futures', 'Unavailable Kraken linear perpetual')
       const { orderBook: b } = await client.getOrderbook({ symbol: m.symbol })
+      check(b.bids.length > 0 && b.asks.length > 0, 'Empty Kraken perpetual order book')
+      let bestBid = decimal(b.bids[0][0], 'best bid')
+      for (const [price] of b.bids) {
+        const p = new D(price)
+        if (p.gt(bestBid)) bestBid = p
+      }
+      let bestAsk = decimal(b.asks[0][0], 'best ask')
+      for (const [price] of b.asks) {
+        const p = new D(price)
+        if (p.lt(bestAsk)) bestAsk = p
+      }
       const contract = decimal(m.contractSize, 'contract size')
       const lot = contract.mul(unit(m.contractValueTradePrecision)).toFixed()
       return {
         native: m.symbol,
-        bid: String(b.bids[0][0]),
-        ask: String(b.asks[0][0]),
+        bid: bestBid.toFixed(),
+        ask: bestAsk.toFixed(),
         tick: String(m.tickSize),
         lot,
         minSize: lot,

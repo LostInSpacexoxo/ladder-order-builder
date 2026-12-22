@@ -209,7 +209,7 @@ export const cases = [
           },
         ],
       },
-      getOrderbook: { orderBook: book },
+      getOrderbook: { orderBook: { bids: [[1, 1840], ...book.bids], asks: [...book.asks, [999999, 1]] } },
       getOpenOrders: { openOrders: [{}, {}, {}] },
     },
     'submitOrder',
