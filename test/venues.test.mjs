@@ -20,3 +20,14 @@ for (const [exchange,market,symbol,native,Client,reads,place,accepted,cancel,can
     assert.match(JSON.stringify(revoke.mock.calls[0].arguments),/17/)
   })
 }
+test('Gate futures requests fractional contract metadata on the wire', async t => {
+  const mock = t.mock.method(globalThis,'fetch',async (url,init) => {
+    assert.equal(init.headers['X-Gate-Size-Decimal'],'1')
+    const body = url.includes('/contracts/') ? {name:'BTC_USDT',type:'direct',order_price_round:'0.1',
+      quanto_multiplier:'0.001',enable_decimal:true,order_size_min:'0.1'} : {bids:[{p:'99'}],asks:[{p:'101'}]}
+    return new Response(JSON.stringify(body))
+  })
+  const client = await connect({exchange:'gate',symbol:'BTC/USDT',market:'perp'},false)
+  assert.equal((await client.snapshot()).lot,'0.0001')
+  assert.equal(mock.mock.callCount(),2)
+})
