@@ -115,3 +115,9 @@ test('public smoke runner prints twelve JSON previews keylessly', () => {
   assert.equal(new Set(rows.map((r) => r.plan.exchange + '/' + r.plan.market)).size, 12)
   assert.ok(rows.every((r) => r.mode === 'dry-run' && r.tracked.length === 0))
 })
+test('README contains verbatim fixture output', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8')
+  const result = cli(...args)
+  assert.equal(result.status, 0)
+  assert.ok(readme.includes('```text\n' + result.stdout + '```'))
+})

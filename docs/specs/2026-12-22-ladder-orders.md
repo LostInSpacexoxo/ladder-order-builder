@@ -14,3 +14,9 @@ Provide a Node 20+ ESM library and CLI to preview and explicitly place scaled sp
 ## Acceptance criteria and tests
 
 Cover all six adapters in both markets, distributions, scales, rounding, minimums, caps, interruption, disclosure, ledger contention, scoped cancellation and CLI behavior with offline tests. Verify typechecking, npm packaging and a clean tarball installation. Capture fixture output for the README. Do not contact production exchange services during development.
+
+## Implementation notes
+
+Coinbase linear perpetuals use Global Derivatives. HTX uses V5 one-way cross-margin orders. Gate futures requests decimal-size metadata. Count open orders again before each remaining rung. Writers sharing a ledger serialize locally. Other account clients can change the exchange count between a read and a submission.
+
+Bind journal entries to a fingerprint of the venue credential identifier. An ambiguous submission blocks further placements for that account in the ledger pending reconciliation. A failed cancellation retains its exchange ID while other recorded cancellations proceed. Test the public smoke command using twelve mocked markets under the network block.
