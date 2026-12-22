@@ -67,3 +67,15 @@ test('Gate futures requests fractional contract metadata on the wire', async (t)
   assert.equal((await client.snapshot()).lot, '0.0001')
   assert.equal(mock.mock.callCount(), 2)
 })
+test('Hyperliquid checks the signer account before private operations', async (t) => {
+  const { RestClient } = await import('@siebly/hyperliquid-api')
+  const { hyperliquid } = await import('../dist/venues/hyperliquid.js')
+  t.mock.method(RestClient.prototype, 'getAccountAddress', async () => 'signer-account-placeholder')
+  await assert.rejects(
+    hyperliquid(
+      { exchange: 'hyperliquid', market: 'perp', symbol: 'BTC/USDC' },
+      { accountAddress: 'different-account-placeholder' },
+    ),
+    /signer does not match/,
+  )
+})

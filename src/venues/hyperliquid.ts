@@ -2,8 +2,17 @@ import { RestClient } from '@siebly/hyperliquid-api'
 import { check, id, numeric, unit, type Target, type Venue } from '../model.js'
 import { listCount, type Credentials } from './common.js'
 
-export function hyperliquid(t: Target, keys: Credentials): Venue {
-  const client = new RestClient(keys)
+export async function hyperliquid(t: Target, keys: Credentials): Promise<Venue> {
+  // Passing accountAddress to the SDK overrides signer resolution on private reads.
+  // Resolve the signer first so caps and cancellations address the account that trades.
+  const client = new RestClient({ privateKey: keys.privateKey })
+  if (keys.accountAddress) {
+    const owner = await client.getAccountAddress()
+    check(
+      owner.toLowerCase() === keys.accountAddress.toLowerCase(),
+      'Hyperliquid signer does not match the trading account',
+    )
+  }
   const [base, quote] = t.symbol.split('/')
   return {
     async snapshot() {
