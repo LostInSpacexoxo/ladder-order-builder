@@ -8,10 +8,15 @@ export interface Credentials {
   accountAddress?: string
 }
 export function contracts(r: Rung, s: Snapshot) {
-  return numeric(decimal(r.qty,'order size').div(decimal(s.contractSize,'contract size')).toFixed())
+  return numeric(
+    decimal(r.qty, 'order size').div(decimal(s.contractSize, 'contract size')).toFixed(),
+  )
 }
 export function count(value: unknown): number {
-  check(typeof value === 'number' && Number.isSafeInteger(value) && value >= 0, 'Invalid open-order count')
+  check(
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0,
+    'Invalid open-order count',
+  )
   return value
 }
 export function listCount(rows: unknown, limit?: number) {
