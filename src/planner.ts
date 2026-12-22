@@ -5,6 +5,8 @@ export function clientId(t: Target, seed?: string) {
   const uuid = seed === undefined ? randomUUID() : createHash('sha256').update(seed).digest('hex').slice(0,32)
   const hex = uuid.replaceAll('-', '')
   if (t.exchange === 'gate') return 't-' + hex.slice(0,24)
+  if (t.exchange === 'coinbase') return 'cbnode' + hex
+  if (t.exchange === 'htx' && t.market === 'spot') return 'AA8568bd0c' + hex
   if (t.exchange === 'hyperliquid') return '0x' + hex
   if (t.exchange === 'htx' && t.market === 'perp') return String(parseInt(hex.slice(0,13),16) + 1)
   return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-')
