@@ -1,8 +1,16 @@
 # ladder-order-builder
 
+```sh
+npm install ladder-order-builder
+npx ladder-order-builder --help
+
+# Install the CLI globally
+npm install -g ladder-order-builder
+```
+
 Preview or place a scaled limit order ladder on Gate, KuCoin, Coinbase, Kraken, HTX, or Hyperliquid. Node.js 20 or later. The ESM library includes TypeScript declarations. Preview is the default.
 
-## Install from GitHub
+Build from GitHub with Node.js and npm.
 
 ```sh
 git clone https://github.com/LostInSpacexoxo/ladder-order-builder.git
@@ -12,18 +20,12 @@ npm run build
 node dist/cli.js --help
 ```
 
-Or install directly from GitHub into an existing project:
-
-```sh
-npm install github:LostInSpacexoxo/ladder-order-builder
-```
-
 ## Try a ladder offline
 
 This fixture uses a fixed Gate spot BTC/USDT book with a best bid of 60000, a best ask of 60001, a 0.1 price tick and a 0.000001 BTC lot. It requires no network or credentials.
 
 ```sh
-node dist/cli.js --fixture --side buy --rungs 3 --qty 0.003001 --low 59400 --high 60000 --tif POST_ONLY
+npx ladder-order-builder --fixture --side buy --rungs 3 --qty 0.003001 --low 59400 --high 60000 --tif POST_ONLY
 ```
 
 ```text
@@ -38,7 +40,7 @@ Dust (base) 0.000001  |  VWAP 59700  |  Estimated total USD 179.1
 ## Preview a live book without keys
 
 ```sh
-node dist/cli.js --exchange kraken --market spot --symbol ETH/USD \
+npx ladder-order-builder --exchange kraken --market spot --symbol ETH/USD \
   --side buy --qty 0.03 --rungs 3 --start-offset-bps 10 --end-offset-bps 50 \
   --distribution linear-down --price-scale geometric --tif POST_ONLY --format json
 ```
@@ -97,10 +99,10 @@ Add `--live --ledger ./ladder-ledger.json` to a public preview command to place 
 
 ```sh
 # List local records, including client and exchange IDs
-node dist/cli.js cancel --ledger ./ladder-ledger.json
+npx ladder-order-builder cancel --ledger ./ladder-ledger.json
 
 # Request cancellation for eligible exchange IDs recorded in that ledger
-node dist/cli.js cancel --ledger ./ladder-ledger.json --live
+npx ladder-order-builder cancel --ledger ./ladder-ledger.json --live
 ```
 
 The default ledger is `./ladder-ledger.json`. Use a private local directory that supports exclusive file creation, same-directory atomic rename and fsync. The writer holds a sibling `.lock` file from account preflight through the final journal update. Each submission is recorded as `submitting` before the SDK call. An acknowledgement adds the exchange order ID and updates the status. Cancellation uses the same credential identity recorded at submission and journals the cancellation request. A `cancel-requested` entry means the exchange acknowledged the request. Fills can race cancellations.
